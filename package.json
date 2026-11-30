@@ -1,0 +1,24 @@
+{
+  "name": "blogspace-mern",
+  "version": "1.0.0",
+  "description": "Full-stack MERN Blog Application with editorial design, TanStack Query, and Express REST API",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "start:backend": "npm --prefix backend start",
+    "build:frontend": "npm --prefix frontend run build",
+    "test:backend": "npm --prefix backend test"
+  },
+  "keywords": [
+    "mern",
+    "blog",
+    "react",
+    "vite",
+    "express",
+    "mongodb",
+    "tanstack-query"
+  ],
+  "author": "",
+  "license": "MIT"
+}

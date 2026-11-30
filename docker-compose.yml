@@ -1,0 +1,89 @@
+services:
+  # -----------------------------------------------
+  # 1. MongoDB Database Service
+  # -----------------------------------------------
+  mongodb:
+    image: mongo:7.0
+    container_name: blogspace-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: blogspace
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - blogspace-network
+    # MongoDB is kept internal to the Docker network and not exposed to the host
+    healthcheck:
+      test: ["CMD-SHELL", "echo 'db.runCommand(\"ping\").ok' | mongosh localhost:27017/test --quiet"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # -----------------------------------------------
+  # 2. Node.js Express Backend Service
+  # -----------------------------------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: blogspace-backend
+    restart: unless-stopped
+    ports:
+      - "5001:5001"
+    environment:
+      PORT: 5001
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongodb:27017/blogspace
+      FRONTEND_URL: http://localhost:3001
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - blogspace-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:5001/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # -----------------------------------------------
+  # 3. Nginx + React Frontend Service
+  # -----------------------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ""
+    container_name: blogspace-frontend
+    restart: unless-stopped
+    ports:
+      - "3001:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - blogspace-network
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+# -------------------------------------------------
+# Named Volumes (Data Persistence)
+# -------------------------------------------------
+volumes:
+  mongo-data:
+    name: blogspace_mongo_data
+
+# -------------------------------------------------
+# Dedicated Application Network
+# -------------------------------------------------
+networks:
+  blogspace-network:
+    name: blogspace_network
+    driver: bridge

@@ -6,9 +6,21 @@ const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
 
-// CORS configuration
+// CORS configuration - supports Render deployments and local dev
 const corsOptions = {
-  origin: process.env.FRONTEND_URL || '*',
+  origin: (origin, callback) => {
+    // Allow requests with no origin (curl, server-to-server, health checks)
+    if (!origin) return callback(null, true);
+    if (!process.env.FRONTEND_URL || process.env.FRONTEND_URL === '*') {
+      return callback(null, true);
+    }
+    const allowed = process.env.FRONTEND_URL.replace(/\/+$/, '');
+    const reqOrigin = origin.replace(/\/+$/, '');
+    if (reqOrigin === allowed || reqOrigin.endsWith('.onrender.com') || reqOrigin.includes('localhost')) {
+      return callback(null, true);
+    }
+    return callback(null, true);
+  },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 };

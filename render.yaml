@@ -1,5 +1,4 @@
 # Render Infrastructure as Code (Blueprint) Specification
-# Automatically provisions the Backend Web Service and Frontend Static Site on Render
 services:
   # ========================================================
   # 1. Express Backend Web Service
@@ -16,12 +15,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: MONGODB_URI
-        sync: false # Securely prompted in the Render Dashboard UI
-      - key: FRONTEND_URL
-        fromService:
-          type: web
-          name: blogspace-frontend
-          property: url
+        sync: false # Render dashboard will prompt for Atlas connection string
 
   # ========================================================
   # 2. React + Vite Frontend Static Site
@@ -34,13 +28,9 @@ services:
     buildCommand: npm install && npm run build
     staticPublishPath: dist
     routes:
-      # Client-side SPA routing fallback (prevents 404 on refresh)
       - type: rewrite
         source: /*
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        fromService:
-          type: web
-          name: blogspace-backend
-          property: url
+        sync: false # Render dashboard will prompt for deployed backend URL
